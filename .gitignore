@@ -1,0 +1,24 @@
+# Maven build output
+target/
+
+# H2 runtime database (keep the directory placeholder)
+data/*
+!data/.gitkeep
+
+# Logs, local runtime output and environment
+*.log
+.env
+.env.*
+smoke/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS files
+.DS_Store
+Thumbs.db

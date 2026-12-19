@@ -1,0 +1,16 @@
+target
+.git
+.github
+.idea
+.vscode
+data
+smoke
+docs
+*.log
+.env
+.env.*
+README.md
+LICENSE
+.gitignore
+.dockerignore
+Dockerfile

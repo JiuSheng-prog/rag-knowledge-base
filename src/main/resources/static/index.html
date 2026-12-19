@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="DocuMind 企业知识库 RAG 问答系统：上传制度文档，获得带原文引用的可溯源回答。">
+    <meta name="theme-color" content="#17211e">
+    <title>DocuMind · 企业知识库 RAG 问答</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#chatPanel">跳到问答区</a>
+
+<div class="page-shell">
+    <header class="masthead">
+        <div class="brand">
+            <svg class="brand-mark" viewBox="0 0 44 44" role="img" aria-label="DocuMind 标志">
+                <rect x="1.5" y="1.5" width="41" height="41" rx="5" fill="#17211e"/>
+                <path d="M11 12.5h12.5M11 18.5h22M11 24.5h22M11 30.5h13" fill="none" stroke="#f6f2e8"
+                      stroke-width="2" stroke-linecap="round"/>
+                <circle cx="31.5" cy="31.5" r="3.4" fill="#1aa394"/>
+            </svg>
+            <div class="brand-copy">
+                <div class="brand-line">
+                    <span class="brand-name">DocuMind</span>
+                    <span class="brand-edition">企业知识库 / RAG</span>
+                </div>
+                <p class="brand-tagline">每一句回答，都能找到出处。</p>
+            </div>
+        </div>
+        <div class="masthead-right">
+            <div id="modeChip" class="mode-chip" data-mode="unknown" title="正在检查后端服务">
+                <span class="mode-dot" aria-hidden="true"></span>
+                <span id="modeLabel">正在检查服务…</span>
+            </div>
+            <span class="masthead-rule" aria-hidden="true"></span>
+            <span class="masthead-note">本地部署 · 可溯源 · 无 Key 可演示</span>
+        </div>
+    </header>
+
+    <main class="workspace">
+        <aside class="panel library-panel" aria-labelledby="libraryTitle">
+            <div class="panel-head">
+                <div class="eyebrow">01 / Knowledge base</div>
+                <h1 id="libraryTitle">文档管理</h1>
+                <p class="panel-description">上传企业制度、手册或流程文件。DocuMind 会提取文本、按语义边界切分，并建立关键词与向量双路索引。</p>
+            </div>
+
+            <section class="upload-section" aria-label="上传文档">
+                <div id="dropZone" class="drop-zone" tabindex="0" role="button"
+                     aria-label="上传文档：点击选择文件，或将 .txt、.md、.pdf 文件拖拽到这里">
+                    <input id="fileInput" type="file" accept=".txt,.md,.pdf,text/plain,text/markdown,application/pdf" hidden>
+                    <span class="drop-icon" aria-hidden="true">
+                        <svg viewBox="0 0 36 36" width="36" height="36">
+                            <path d="M18 25V7M11.5 13.5 18 7l6.5 6.5M7 24v4.5A1.5 1.5 0 0 0 8.5 30h19a1.5 1.5 0 0 0 1.5-1.5V24"
+                                  fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                  stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <span class="drop-copy">
+                        <strong>拖拽文件到这里</strong>
+                        <span>或 <span class="link-like">点击选择文件</span></span>
+                    </span>
+                    <span class="drop-meta">TXT · MD · PDF / 单个文件不超过 10MB</span>
+                </div>
+                <div class="upload-actions">
+                    <button id="uploadButton" class="button button-primary" type="button">选择文件上传</button>
+                    <button id="demoButton" class="button button-quiet" type="button">加载内置示例</button>
+                </div>
+                <div id="uploadStatus" class="inline-status" role="status" aria-live="polite"></div>
+            </section>
+
+            <section class="document-section" aria-labelledby="documentListTitle">
+                <div class="section-heading">
+                    <h2 id="documentListTitle">知识库文档</h2>
+                    <span id="documentCount" class="count-badge">— 篇</span>
+                </div>
+                <div id="documentList" class="document-list" aria-live="polite"></div>
+            </section>
+
+            <footer class="library-foot">
+                <span class="foot-mark" aria-hidden="true">✳</span>
+                <p>检索流程：BM25 + Hash 向量召回 → RRF 融合 → 引用编号追溯。</p>
+            </footer>
+        </aside>
+
+        <section class="panel chat-panel" id="chatPanel" aria-labelledby="chatTitle">
+            <div class="chat-head">
+                <div class="chat-head-copy">
+                    <div class="eyebrow">02 / Ask the archive</div>
+                    <h2 id="chatTitle">知识问答</h2>
+                </div>
+                <div class="session-tools">
+                    <label class="sr-only" for="conversationSelect">切换会话</label>
+                    <span class="select-wrap">
+                        <select id="conversationSelect" aria-label="切换会话">
+                            <option value="">尚无会话</option>
+                        </select>
+                        <svg class="select-chevron" viewBox="0 0 12 8" width="11" height="8" aria-hidden="true">
+                            <path d="m1 1.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"
+                                  stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <button id="newConversationButton" class="button button-ink" type="button">＋ 新会话</button>
+                </div>
+            </div>
+
+            <div id="chatScroll" class="chat-scroll" tabindex="-1">
+                <div id="messageList" class="message-list" aria-live="polite" aria-atomic="false"></div>
+
+                <div id="welcome" class="welcome">
+                    <div class="welcome-kicker"><span aria-hidden="true"></span>可溯源的企业知识助手</div>
+                    <h3>把制度问清楚，<br><em>把依据留在答案里。</em></h3>
+                    <p class="welcome-text">DocuMind 会在已上传的制度文档中检索证据，生成带 [1]、[2] 引用的回答。展开任意回答下方的“引用与证据”，可以核对原文片段，以及 BM25、向量与 RRF 分数。</p>
+                    <div class="welcome-examples" id="welcomeExamples" aria-label="示例问题"></div>
+                    <div class="welcome-notes" aria-hidden="true">
+                        <span class="note-chip">离线可用</span>
+                        <span class="note-chip">引用可展开</span>
+                        <span class="note-chip">会话历史持久化</span>
+                    </div>
+                </div>
+
+                <div id="chatError" class="chat-error" role="alert" hidden></div>
+            </div>
+
+            <div class="chat-foot">
+                <div id="exampleStrip" class="example-strip" hidden>
+                    <span class="example-label">试试问</span>
+                    <div id="exampleChips" class="example-chips"></div>
+                </div>
+                <form id="askForm" class="composer" autocomplete="off">
+                    <label class="sr-only" for="questionInput">输入你的问题</label>
+                    <textarea id="questionInput" name="question" rows="1" maxlength="1000"
+                              placeholder="例如：年假有多少天？" required></textarea>
+                    <div class="composer-bottom">
+                        <span class="composer-hint">Enter 发送 · Shift + Enter 换行</span>
+                        <div class="composer-actions">
+                            <span id="charCount" class="char-count">0 / 1000</span>
+                            <button id="sendButton" class="send-button" type="submit" aria-label="发送问题" disabled>
+                                <span>发送</span>
+                                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                                    <path d="M2 8h11M8.5 3.5 13 8l-4.5 4.5" fill="none" stroke="currentColor"
+                                          stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <footer class="page-foot">
+        <span>DocuMind / 企业知识库 RAG 问答系统</span>
+        <span>Spring Boot 3.3 · H2 · PDFBox · BM25 × Hash Embedding × RRF</span>
+    </footer>
+</div>
+
+<div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+<script src="/app.js" defer></script>
+</body>
+</html>
